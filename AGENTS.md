@@ -32,6 +32,9 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 
 - `src/app/` — Next.js App Router pages, layout, global styles, and (in Phase 4) `/api/parse-note`
 - `src/design/` — light/dark pocket-ledger tokens and unit tests
+- `src/lib/schemas/` — Zod schemas, record types, and name/slug normalization
+- `src/lib/collections/` — built-in templates and custom collection field definitions
+- `src/lib/db/` — IndexedDB wrapper, migrations, repositories, undo, and sample seeder
 - `docs/PLAN.md` — master v1 project plan
 - `docs/FRONTEND-DESIGN-PLAN.md` — standalone UI/UX specification for frontend design work
 - `docs/decisions/` — short ADR decision notes for major implementation choices
