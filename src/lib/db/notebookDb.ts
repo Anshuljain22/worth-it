@@ -976,6 +976,90 @@ export function createNotebookStore(options: NotebookDbOptions = {}) {
     });
   }
 
+  async function exportSyncSnapshot(): Promise<{
+    collections: CollectionRecord[];
+    items: ItemRecord[];
+    entries: EntryRecord[];
+    settings: SettingsRecord | null;
+  }> {
+    return withDb(
+      [STORES.collections, STORES.items, STORES.entries, STORES.settings],
+      'readonly',
+      async (tx) => {
+        const [collections, items, entries, settings] = await Promise.all([
+          requestToPromise(tx.objectStore(STORES.collections).getAll()) as Promise<
+            CollectionRecord[]
+          >,
+          requestToPromise(tx.objectStore(STORES.items).getAll()) as Promise<ItemRecord[]>,
+          requestToPromise(tx.objectStore(STORES.entries).getAll()) as Promise<EntryRecord[]>,
+          requestToPromise(tx.objectStore(STORES.settings).get('app-settings')) as Promise<
+            SettingsRecord | undefined
+          >,
+        ]);
+        return {
+          collections,
+          items,
+          entries,
+          settings: settings ?? null,
+        };
+      },
+    );
+  }
+
+  async function applyRemoteSyncSnapshot(snapshot: {
+    collections: CollectionRecord[];
+    items: ItemRecord[];
+    entries: EntryRecord[];
+    settings: SettingsRecord | null;
+  }): Promise<void> {
+    await withDb(
+      [STORES.collections, STORES.items, STORES.entries, STORES.settings],
+      'readwrite',
+      async (tx) => {
+        const colStore = tx.objectStore(STORES.collections);
+        const itemStore = tx.objectStore(STORES.items);
+        const entryStore = tx.objectStore(STORES.entries);
+        const settingsStore = tx.objectStore(STORES.settings);
+
+        for (const col of snapshot.collections) {
+          const existing = (await requestToPromise(colStore.get(col.id))) as
+            | CollectionRecord
+            | undefined;
+          if (!existing || col.updatedAt > existing.updatedAt) {
+            colStore.put(col);
+          }
+        }
+
+        for (const item of snapshot.items) {
+          const existing = (await requestToPromise(itemStore.get(item.id))) as
+            | ItemRecord
+            | undefined;
+          if (!existing || item.updatedAt > existing.updatedAt) {
+            itemStore.put(item);
+          }
+        }
+
+        for (const entry of snapshot.entries) {
+          const existing = (await requestToPromise(entryStore.get(entry.id))) as
+            | EntryRecord
+            | undefined;
+          if (!existing || entry.updatedAt > existing.updatedAt) {
+            entryStore.put(entry);
+          }
+        }
+
+        if (snapshot.settings) {
+          const existing = (await requestToPromise(settingsStore.get('app-settings'))) as
+            | SettingsRecord
+            | undefined;
+          if (!existing || snapshot.settings.updatedAt > existing.updatedAt) {
+            settingsStore.put(snapshot.settings);
+          }
+        }
+      },
+    );
+  }
+
   async function eraseAllData(): Promise<void> {
     await withDb(
       [STORES.collections, STORES.items, STORES.entries, STORES.settings],
@@ -1019,6 +1103,8 @@ export function createNotebookStore(options: NotebookDbOptions = {}) {
     clearSampleData,
     getSettings,
     updateSettings,
+    exportSyncSnapshot,
+    applyRemoteSyncSnapshot,
     eraseAllData,
   };
 }

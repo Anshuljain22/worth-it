@@ -40,6 +40,8 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 - `src/lib/answer/` — deterministic Answer Mode ranker and Pick for us
 - `src/lib/parser/` — Gemini structured output parser, Upstash Redis guardrails, and 60-note eval set
 - `src/lib/media/` — canvas EXIF-stripping photo compression
+- `src/lib/sync/` — Supabase auth client and bidirectional LWW cross-device sync
+- `supabase/migrations/` — Postgres schema and per-user RLS policies
 - `docs/PLAN.md` — master v1 project plan
 - `docs/FRONTEND-DESIGN-PLAN.md` — standalone UI/UX specification for frontend design work
 - `docs/decisions/` — short ADR decision notes for major implementation choices

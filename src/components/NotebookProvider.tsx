@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -16,10 +17,19 @@ import {
 } from '@/lib/db/notebookDb';
 import { seedSampleNotebook } from '@/lib/db/sampleSeeder';
 import type { SettingsRecord, UndoToken } from '@/lib/schemas/notebook';
+import { getSupabaseClient } from '@/lib/sync/supabaseClient';
+import { createSupabaseRemoteAdapter, syncWithRemoteAdapter } from '@/lib/sync/supabaseSync';
 
 interface UndoState {
   message: string;
   token: UndoToken;
+}
+
+export type SyncStatus = 'unconfigured' | 'signed_out' | 'idle' | 'syncing' | 'synced' | 'error';
+
+export interface SyncUser {
+  id: string;
+  email: string;
 }
 
 interface NotebookContextValue {
@@ -27,9 +37,17 @@ interface NotebookContextValue {
   ready: boolean;
   revision: number;
   settings: SettingsRecord;
+  syncStatus: SyncStatus;
+  syncError: string;
+  syncUser: SyncUser | null;
+  lastSyncedAt: string | null;
   notifyChange: () => void;
   pushUndo: (message: string, token: UndoToken) => void;
   updateTheme: (theme: SettingsRecord['theme']) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
+  signUpWithEmail: (email: string, password: string) => Promise<{ error?: string; needsEmailConfirm?: boolean }>;
+  signOutSync: () => Promise<void>;
+  syncNow: () => Promise<void>;
 }
 
 const NotebookContext = createContext<NotebookContextValue | null>(null);
@@ -53,7 +71,6 @@ async function bootstrapNotebook(store: NotebookStore): Promise<SettingsRecord> 
     const loadedSettings = await store.getSettings();
     await store.ensureBuiltInCollections();
     if (!loadedSettings.sampleDismissed) {
-      // Heal any prior StrictMode-duplicated sample items without touching real user entries
       const existingItems = await store.listAllItems();
       const sampleItems = existingItems.filter((i) => i.isSample);
       const seenSampleKeys = new Set<string>();
@@ -77,14 +94,22 @@ async function bootstrapNotebook(store: NotebookStore): Promise<SettingsRecord> 
 
 export function NotebookProvider({ children }: { children: ReactNode }) {
   const store = useMemo(() => createNotebookStore(), []);
+  const supabase = useMemo(() => getSupabaseClient(), []);
+
   const [ready, setReady] = useState(false);
   const [revision, setRevision] = useState(0);
   const [settings, setSettings] = useState<SettingsRecord>(DEFAULT_SETTINGS);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
 
-  const notifyChange = useCallback(() => {
-    setRevision((r) => r + 1);
-  }, []);
+  const [syncUser, setSyncUser] = useState<SyncUser | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
+    supabase ? 'signed_out' : 'unconfigured',
+  );
+  const [syncError, setSyncError] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const syncingRef = useRef(false);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyThemeAttribute = useCallback((theme: SettingsRecord['theme']) => {
     if (typeof document === 'undefined') return;
@@ -94,6 +119,39 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
       document.documentElement.setAttribute('data-theme', theme);
     }
   }, []);
+
+  const runSync = useCallback(
+    async (userId: string) => {
+      if (!supabase || syncingRef.current) return;
+      syncingRef.current = true;
+      setSyncStatus('syncing');
+      setSyncError('');
+      try {
+        const adapter = createSupabaseRemoteAdapter(supabase, userId);
+        const result = await syncWithRemoteAdapter(store, adapter);
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+        if (result.pulledCollections > 0 || result.pulledItems > 0 || result.pulledEntries > 0) {
+          setRevision((r) => r + 1);
+        }
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : 'Sync failed');
+      } finally {
+        syncingRef.current = false;
+      }
+    },
+    [store, supabase],
+  );
+
+  const notifyChange = useCallback(() => {
+    setRevision((r) => r + 1);
+    if (!supabase || !syncUser) return;
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      void runSync(syncUser.id);
+    }, 1000);
+  }, [runSync, supabase, syncUser]);
 
   useEffect(() => {
     let active = true;
@@ -108,6 +166,50 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [applyThemeAttribute, store]);
+
+  useEffect(() => {
+    if (!supabase || !ready) return;
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const user = data.session?.user;
+      if (user) {
+        setSyncUser({ id: user.id, email: user.email ?? '' });
+        void runSync(user.id);
+      } else {
+        setSyncUser(null);
+        setSyncStatus('signed_out');
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      if (user) {
+        setSyncUser({ id: user.id, email: user.email ?? '' });
+        void runSync(user.id);
+      } else {
+        setSyncUser(null);
+        setSyncStatus('signed_out');
+      }
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [ready, runSync, supabase]);
+
+  useEffect(() => {
+    if (!supabase || !syncUser || !ready) return;
+    const handleFocus = () => void runSync(syncUser.id);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleFocus);
+    };
+  }, [ready, runSync, supabase, syncUser]);
 
   useEffect(() => {
     let active = true;
@@ -149,6 +251,40 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
     [applyThemeAttribute, notifyChange, store],
   );
 
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      if (!supabase) return { error: 'Supabase is not configured.' };
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { error: error.message };
+      return {};
+    },
+    [supabase],
+  );
+
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string) => {
+      if (!supabase) return { error: 'Supabase is not configured.' };
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) return { error: error.message };
+      return { needsEmailConfirm: !data.session };
+    },
+    [supabase],
+  );
+
+  const signOutSync = useCallback(async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSyncUser(null);
+    setSyncStatus('signed_out');
+    setLastSyncedAt(null);
+  }, [supabase]);
+
+  const syncNow = useCallback(async () => {
+    if (syncUser) {
+      await runSync(syncUser.id);
+    }
+  }, [runSync, syncUser]);
+
   return (
     <NotebookContext.Provider
       value={{
@@ -156,9 +292,17 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
         ready,
         revision,
         settings,
+        syncStatus,
+        syncError,
+        syncUser,
+        lastSyncedAt,
         notifyChange,
         pushUndo,
         updateTheme,
+        signInWithEmail,
+        signUpWithEmail,
+        signOutSync,
+        syncNow,
       }}
     >
       {children}

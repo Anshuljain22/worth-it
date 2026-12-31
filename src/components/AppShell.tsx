@@ -56,13 +56,24 @@ function PrimaryNavFallback() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { settings, updateTheme } = useNotebook();
+  const { settings, syncStatus, updateTheme } = useNotebook();
 
   const cycleTheme = () => {
     const next =
       settings.theme === 'light' ? 'dark' : settings.theme === 'dark' ? 'system' : 'light';
     void updateTheme(next);
   };
+
+  const syncLabel =
+    syncStatus === 'syncing'
+      ? 'Syncing'
+      : syncStatus === 'synced'
+        ? 'Synced'
+        : syncStatus === 'error'
+          ? 'Sync error'
+          : syncStatus === 'signed_out'
+            ? 'Sync off'
+            : null;
 
   return (
     <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
@@ -82,6 +93,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            {syncLabel ? (
+              <Link
+                href="/settings#sync"
+                className="min-h-[40px] inline-flex items-center border border-[var(--hairline)] bg-[var(--card)] px-2.5 py-1.5 font-label text-xs uppercase tracking-wider text-[var(--muted-ink)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                {syncLabel}
+              </Link>
+            ) : null}
+
             <button
               type="button"
               onClick={cycleTheme}
