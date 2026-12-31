@@ -15,12 +15,12 @@
 
   --label-receipt-surface: #EDE3CC;
   --label-receipt-accent: #6B5D44;
-  --label-bottle-surface: #D9A5A0;
+  --label-bottle-surface: #F2DFDC;
   --label-bottle-accent: #6D3E3A;
-  --label-ticket-surface: #3A5A8C;
-  --label-ticket-accent: #EDE3CC;
-  --label-coaster-surface: #B58B5A;
-  --label-coaster-accent: #3B2816;
+  --label-ticket-surface: #FBF7EE;
+  --label-ticket-accent: #3A5A8C;
+  --label-coaster-surface: #F6EEDD;
+  --label-coaster-accent: #7A5830;
   --label-plain-surface: #EAE2D0;
   --label-plain-accent: #5B5548;
 
@@ -96,10 +96,48 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui-family);
+  caret-color: var(--ink);
+}
+
+::selection {
+  background-color: var(--ink);
+  color: var(--paper);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.font-label {
+  font-family: var(--font-label-family);
+}
+
+.font-notes {
+  font-family: var(--font-notes-family);
+}
+
+.paper-grain {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+@keyframes stamp-thud {
+  0% {
+    opacity: 0.2;
+    transform: scale(1.22) rotate(-4deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-1.5deg);
+  }
+}
+
+.stamp-animate {
+  animation: stamp-thud 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 :focus-visible {

@@ -30,11 +30,16 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 
 ### Folder Map
 
-- `src/app/` — Next.js App Router pages, layout, global styles, and (in Phase 4) `/api/parse-note`
+- `src/app/` — Next.js App Router pages (`/`, `/c/[slug]`, `/item/[id]`, `/add`, `/parse`, `/answer`, `/settings`) and `/api/parse-note`
+- `src/components/` — Pocket Ledger shell, IndexedDB provider, `CategoryLabel`, `VerdictStamp`, and `DishVerdictRow`
 - `src/design/` — light/dark pocket-ledger tokens and unit tests
 - `src/lib/schemas/` — Zod schemas, record types, and name/slug normalization
 - `src/lib/collections/` — built-in templates and custom collection field definitions
 - `src/lib/db/` — IndexedDB wrapper, migrations, repositories, undo, and sample seeder
+- `src/lib/search/` — in-browser filtering, sorting, and dish search index
+- `src/lib/answer/` — deterministic Answer Mode ranker and Pick for us
+- `src/lib/parser/` — Gemini structured output parser, Turnstile/Upstash guardrails, and 60-note eval set
+- `src/lib/media/` — canvas EXIF-stripping photo compression
 - `docs/PLAN.md` — master v1 project plan
 - `docs/FRONTEND-DESIGN-PLAN.md` — standalone UI/UX specification for frontend design work
 - `docs/decisions/` — short ADR decision notes for major implementation choices
@@ -43,7 +48,7 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 
 ### Guardrails
 
-- **Branches & PRs:** Keep `main` deployable; work in small branches/PRs per task after Phase 0 setup.
+- **Branches & PRs:** Work locally on `main` (or local feature branches) and do not push to `origin` until the human confirms they are satisfied with the local outcome.
 - **No secrets or personal data:** Never commit `.env*`, API keys, or real personal data. Test data is synthetic.
 - **Anti-template rules:** No dark glass, gradient hero sections, star ratings, AI sparkle icons, or emoji/stock icons as illustrations.
 - **CSP:** Strict CSP via `next.config.ts`; Cloudflare Turnstile (`challenges.cloudflare.com`) is the only permitted external script in v1.

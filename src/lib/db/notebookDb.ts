@@ -764,6 +764,216 @@ export function createNotebookStore(options: NotebookDbOptions = {}) {
     });
   }
 
+  async function getCollectionBySlug(slug: string): Promise<CollectionRecord | null> {
+    return withDb([STORES.collections], 'readonly', async (tx) => {
+      const all = (await requestToPromise(
+        tx.objectStore(STORES.collections).getAll(),
+      )) as CollectionRecord[];
+      return all.find((c) => c.slug === slug && c.deletedAt === null) ?? null;
+    });
+  }
+
+  async function listAllItems(): Promise<ItemRecord[]> {
+    return withDb([STORES.items], 'readonly', async (tx) => {
+      const all = (await requestToPromise(tx.objectStore(STORES.items).getAll())) as ItemRecord[];
+      return all
+        .filter((i) => i.deletedAt === null)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    });
+  }
+
+  async function listAllEntries(): Promise<EntryRecord[]> {
+    return withDb([STORES.entries], 'readonly', async (tx) => {
+      const all = (await requestToPromise(tx.objectStore(STORES.entries).getAll())) as EntryRecord[];
+      return sortEntriesLatestFirst(all.filter((e) => e.deletedAt === null));
+    });
+  }
+
+  async function listRecentEntries(
+    limit = 20,
+  ): Promise<Array<{ entry: EntryRecord; item: ItemRecord }>> {
+    return withDb([STORES.items, STORES.entries], 'readonly', async (tx) => {
+      const allItems = (await requestToPromise(tx.objectStore(STORES.items).getAll())) as ItemRecord[];
+      const allEntries = (await requestToPromise(
+        tx.objectStore(STORES.entries).getAll(),
+      )) as EntryRecord[];
+
+      const itemById = new Map(
+        allItems.filter((i) => i.deletedAt === null).map((i) => [i.id, i]),
+      );
+
+      const results: Array<{ entry: EntryRecord; item: ItemRecord }> = [];
+      for (const entry of sortEntriesLatestFirst(allEntries.filter((e) => e.deletedAt === null))) {
+        const item = itemById.get(entry.itemId);
+        if (item) {
+          results.push({ entry, item });
+          if (results.length >= limit) break;
+        }
+      }
+      return results;
+    });
+  }
+
+  async function findMatchingItems(collectionId: string, queryName: string): Promise<ItemRecord[]> {
+    const target = normalizeItemName(queryName);
+    if (!target) return [];
+    const items = await listItemsByCollection(collectionId);
+    return items.filter(
+      (item) =>
+        item.normalizedName === target ||
+        item.normalizedName.includes(target) ||
+        target.includes(item.normalizedName),
+    );
+  }
+
+  async function updateItem(
+    itemId: string,
+    patch: Partial<
+      Pick<
+        ItemRecord,
+        | 'name'
+        | 'area'
+        | 'attributes'
+        | 'tags'
+        | 'recommendedBy'
+        | 'recommendedNote'
+      >
+    >,
+  ): Promise<ItemRecord> {
+    return withDb([STORES.items], 'readwrite', async (tx) => {
+      const itemStore = tx.objectStore(STORES.items);
+      const existing = (await requestToPromise(itemStore.get(itemId))) as ItemRecord | undefined;
+      if (!existing || existing.deletedAt !== null) {
+        throw new Error(`Item "${itemId}" not found.`);
+      }
+
+      const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+      if (!nextName) {
+        throw new Error('Item name cannot be empty.');
+      }
+
+      const updated: ItemRecord = {
+        ...existing,
+        name: nextName,
+        normalizedName: normalizeItemName(nextName),
+        area: patch.area ?? existing.area,
+        attributes: patch.attributes ?? existing.attributes,
+        tags: patch.tags ?? existing.tags,
+        recommendedBy: patch.recommendedBy ?? existing.recommendedBy,
+        recommendedNote: patch.recommendedNote ?? existing.recommendedNote,
+        updatedAt: new Date().toISOString(),
+      };
+      itemStore.put(updated);
+      return updated;
+    });
+  }
+
+  async function updateEntry(
+    entryId: string,
+    patch: Partial<
+      Pick<
+        CreateEntryInput,
+        'visitedAt' | 'verdict' | 'reason' | 'score' | 'pricePaid' | 'whoWith' | 'notes' | 'subItems' | 'photos' | 'tags'
+      >
+    >,
+  ): Promise<EntryRecord> {
+    return withDb([STORES.items, STORES.entries], 'readwrite', async (tx) => {
+      const itemStore = tx.objectStore(STORES.items);
+      const entryStore = tx.objectStore(STORES.entries);
+
+      const existing = (await requestToPromise(entryStore.get(entryId))) as EntryRecord | undefined;
+      if (!existing || existing.deletedAt !== null) {
+        throw new Error(`Entry "${entryId}" not found.`);
+      }
+
+      const now = new Date().toISOString();
+      const updated: EntryRecord = {
+        ...existing,
+        visitedAt: patch.visitedAt ?? existing.visitedAt,
+        verdict: patch.verdict ?? existing.verdict,
+        reason: patch.reason ?? existing.reason,
+        score: patch.score !== undefined ? patch.score : existing.score,
+        pricePaid: patch.pricePaid !== undefined ? patch.pricePaid : existing.pricePaid,
+        whoWith: patch.whoWith ?? existing.whoWith,
+        notes: patch.notes ?? existing.notes,
+        subItems: patch.subItems
+          ? patch.subItems.map((sub) => ({
+              id: sub.id ?? createId(),
+              name: sub.name,
+              verdict: sub.verdict,
+              note: sub.note ?? '',
+            }))
+          : existing.subItems,
+        photos: patch.photos ?? existing.photos,
+        tags: patch.tags ?? existing.tags,
+        updatedAt: now,
+      };
+      entryStore.put(updated);
+
+      const item = (await requestToPromise(itemStore.get(existing.itemId))) as ItemRecord | undefined;
+      if (item && item.deletedAt === null) {
+        const allEntries = (await requestToPromise(entryStore.getAll())) as EntryRecord[];
+        const activeEntries = allEntries.filter(
+          (e) => e.itemId === item.id && e.deletedAt === null,
+        );
+        itemStore.put(deriveItemVerdictFromEntries(item, activeEntries, now));
+      }
+
+      return updated;
+    });
+  }
+
+  async function getPendingOwnershipCheckIns(
+    nowIso = new Date().toISOString(),
+  ): Promise<Array<{ item: ItemRecord; milestone: '1_month' | '1_year' }>> {
+    return withDb([STORES.collections, STORES.items, STORES.entries], 'readonly', async (tx) => {
+      const cols = (await requestToPromise(
+        tx.objectStore(STORES.collections).getAll(),
+      )) as CollectionRecord[];
+      const owned = cols.find((c) => c.slug === 'things-i-own' && c.deletedAt === null);
+      if (!owned) return [];
+
+      const items = (await requestToPromise(tx.objectStore(STORES.items).getAll())) as ItemRecord[];
+      const entries = (await requestToPromise(tx.objectStore(STORES.entries).getAll())) as EntryRecord[];
+
+      const nowMs = Date.parse(nowIso);
+      const dayMs = 24 * 60 * 60 * 1000;
+      const results: Array<{ item: ItemRecord; milestone: '1_month' | '1_year' }> = [];
+
+      for (const item of items) {
+        if (item.collectionId !== owned.id || item.deletedAt !== null || item.status !== 'tried') {
+          continue;
+        }
+        const rawPurchase =
+          typeof item.attributes.purchaseDate === 'string' && item.attributes.purchaseDate
+            ? item.attributes.purchaseDate
+            : item.createdAt;
+        const purchaseMs = Date.parse(rawPurchase);
+        if (Number.isNaN(purchaseMs)) continue;
+
+        const daysOwned = (nowMs - purchaseMs) / dayMs;
+        if (daysOwned < 30) continue;
+
+        const itemEntries = entries.filter((e) => e.itemId === item.id && e.deletedAt === null);
+        const latestEntryMs = itemEntries.reduce(
+          (max, e) => Math.max(max, Date.parse(e.visitedAt) || 0),
+          purchaseMs,
+        );
+
+        const dismissed = item.attributes.checkInDismissedMilestone as string | undefined;
+        if (daysOwned >= 365) {
+          if (dismissed !== '1_year' && (latestEntryMs - purchaseMs) / dayMs < 365) {
+            results.push({ item, milestone: '1_year' });
+          }
+        } else if (dismissed !== '1_month' && dismissed !== '1_year' && (latestEntryMs - purchaseMs) / dayMs < 30) {
+          results.push({ item, milestone: '1_month' });
+        }
+      }
+
+      return results;
+    });
+  }
+
   async function eraseAllData(): Promise<void> {
     await withDb(
       [STORES.collections, STORES.items, STORES.entries, STORES.settings],
@@ -781,17 +991,25 @@ export function createNotebookStore(options: NotebookDbOptions = {}) {
     ensureBuiltInCollections,
     listCollections,
     getCollection,
+    getCollectionBySlug,
     createCustomCollection,
     updateCustomCollection,
     deleteCollection,
     getItem,
     listItemsByCollection,
+    listAllItems,
+    listAllEntries,
+    listRecentEntries,
+    findMatchingItems,
     createWantToTryItem,
     createTriedItemWithEntry,
     promoteWantToTryItem,
+    updateItem,
     addEntry,
+    updateEntry,
     listEntriesForItem,
     setManualVerdictOverride,
+    getPendingOwnershipCheckIns,
     deleteItem,
     deleteEntry,
     undo,

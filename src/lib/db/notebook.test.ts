@@ -277,3 +277,59 @@ describe('sample seeder and settings', () => {
     expect((await store.getSettings()).defaultArea).toBe('');
   });
 });
+
+describe('Phase 2 store helpers (matching, updates, recent entries, ownership check-ins)', () => {
+  it('matches duplicate item names case-insensitively within a collection and updates entries safely', async () => {
+    const store = createIsolatedStore();
+    await store.ensureBuiltInCollections();
+    const collections = await store.listCollections();
+    const restaurants = collections.find((c) => c.slug === 'restaurants')!;
+
+    const { item, entry } = await store.createTriedItemWithEntry({
+      collectionId: restaurants.id,
+      name: 'Zaika Kitchen',
+      area: 'Indiranagar',
+      entry: {
+        visitedAt: '2026-12-20T12:00:00.000Z',
+        verdict: 'maybe',
+        reason: 'Decent starters',
+      },
+    });
+
+    const matches = await store.findMatchingItems(restaurants.id, 'zaika');
+    expect(matches.map((m) => m.id)).toEqual([item.id]);
+
+    const updatedEntry = await store.updateEntry(entry.id, {
+      verdict: 'go',
+      reason: 'Updated after second bite',
+    });
+    expect(updatedEntry.verdict).toBe('go');
+    expect((await store.getItem(item.id))?.overallVerdict).toBe('go');
+
+    const recent = await store.listRecentEntries(5);
+    expect(recent).toHaveLength(1);
+    expect(recent[0]?.item.id).toBe(item.id);
+  });
+
+  it('surfaces Things I Own items due for 1-month or 1-year check-ins', async () => {
+    const store = createIsolatedStore();
+    await store.ensureBuiltInCollections();
+    const owned = (await store.listCollections()).find((c) => c.slug === 'things-i-own')!;
+
+    const { item } = await store.createTriedItemWithEntry({
+      collectionId: owned.id,
+      name: 'Sony WH-1000XM5',
+      attributes: { purchaseDate: '2026-11-01' },
+      entry: {
+        visitedAt: '2026-11-01T10:00:00.000Z',
+        verdict: 'go',
+        reason: 'Great ANC',
+      },
+    });
+
+    const due = await store.getPendingOwnershipCheckIns('2026-12-31T00:00:00.000Z');
+    expect(due).toHaveLength(1);
+    expect(due[0]?.item.id).toBe(item.id);
+    expect(due[0]?.milestone).toBe('1_month');
+  });
+});
