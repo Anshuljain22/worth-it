@@ -32,31 +32,6 @@ export function validateParserOrigin(origin: string | null, allowedOrigins: stri
   return allowedOrigins.includes(origin);
 }
 
-export async function verifyTurnstileToken(
-  token: string | undefined,
-  secretKey: string | undefined,
-  ip: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<boolean> {
-  if (!secretKey) return true; // Turnstile not configured in local dev
-  if (!token) return false;
-
-  const body = new URLSearchParams({
-    secret: secretKey,
-    response: token,
-    remoteip: ip,
-  });
-
-  const res = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-  if (!res.ok) return false;
-  const data = (await res.json()) as { success?: boolean };
-  return data.success === true;
-}
-
 export async function checkAndConsumeQuota(
   input: QuotaCheckInput,
   config: QuotaConfig,

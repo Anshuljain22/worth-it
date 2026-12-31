@@ -1,17 +1,17 @@
 import type { NextConfig } from "next";
 
 // Static CSP keeps App Router pages pre-rendered without per-request nonces.
-// Cloudflare Turnstile (challenges.cloudflare.com) is the sole permitted external script.
+// Zero third-party scripts or frames are permitted.
 // React Fast Refresh requires 'unsafe-eval' in development mode only; production omits it.
 const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://challenges.cloudflare.com",
-  "frame-src https://challenges.cloudflare.com",
+  "connect-src 'self'",
+  "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

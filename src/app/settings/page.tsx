@@ -125,7 +125,7 @@ export default function SettingsPage() {
             When you tap <strong>Parse Note</strong>, only the raw note text, today&apos;s date, your default area/currency, and collection names are sent to Google Gemini (note text is never stored or logged by this app).
           </li>
           <li>
-            Cloudflare Turnstile protects the note parser endpoint against automated abuse.
+            Origin checks and Upstash Redis rate limiting protect the note parser endpoint against automated abuse.
           </li>
         </ul>
       </section>

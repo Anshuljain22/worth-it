@@ -9,7 +9,7 @@ import {
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 export async function parseNoteWithGemini(
-  request: Omit<ParseNoteRequest, 'turnstileToken'>,
+  request: ParseNoteRequest,
   apiKey: string,
   model = DEFAULT_GEMINI_MODEL,
 ): Promise<ParsedNoteResponse> {

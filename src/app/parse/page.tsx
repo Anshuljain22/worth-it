@@ -2,26 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNotebook } from '@/components/NotebookProvider';
 import type { ParsedEntry, ParsedNoteResponse } from '@/lib/parser/schema';
 import type { CollectionRecord, DishVerdict, ItemRecord, Verdict } from '@/lib/schemas/notebook';
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        el: HTMLElement,
-        options: {
-          sitekey: string;
-          callback: (token: string) => void;
-          'expired-callback'?: () => void;
-        },
-      ) => string;
-      reset: (id?: string) => void;
-    };
-  }
-}
 
 function getDeviceToken(): string {
   if (typeof window === 'undefined') return 'anon';
@@ -47,42 +31,11 @@ export default function ParseNotePage() {
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const turnstileRef = useRef<HTMLDivElement | null>(null);
-
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
   useEffect(() => {
     if (!ready) return;
     store.listCollections().then(setCollections);
   }, [ready, store]);
-
-  useEffect(() => {
-    if (!siteKey || !turnstileRef.current || typeof document === 'undefined') return;
-
-    const renderWidget = () => {
-      if (window.turnstile && turnstileRef.current) {
-        turnstileRef.current.innerHTML = '';
-        window.turnstile.render(turnstileRef.current, {
-          sitekey: siteKey,
-          callback: (t) => setTurnstileToken(t),
-          'expired-callback': () => setTurnstileToken(''),
-        });
-      }
-    };
-
-    if (window.turnstile) {
-      renderWidget();
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.defer = true;
-    script.onload = renderWidget;
-    document.head.appendChild(script);
-  }, [siteKey]);
 
   const handleParse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +56,6 @@ export default function ParseNotePage() {
           defaultArea: settings.defaultArea,
           defaultCurrency: settings.currency || 'INR',
           collectionNames: collections.map((c) => c.name),
-          turnstileToken: turnstileToken || undefined,
         }),
       });
 
@@ -213,11 +165,13 @@ export default function ParseNotePage() {
 
       {!parsedEntries ? (
         <form onSubmit={handleParse} className="space-y-4 border border-[var(--hairline)] bg-[var(--card)] p-5">
-          <label className="block space-y-1.5">
+          <label htmlFor="parse-note-input" className="block space-y-1.5">
             <span className="font-label text-xs uppercase tracking-wider text-[var(--muted-ink)]">
               Your Note
             </span>
             <textarea
+              id="parse-note-input"
+              name="note"
               rows={5}
               required
               maxLength={2000}
@@ -227,8 +181,6 @@ export default function ParseNotePage() {
               className="w-full border border-[var(--hairline)] bg-[var(--paper)] p-3 font-notes text-base text-[var(--ink)]"
             />
           </label>
-
-          {siteKey ? <div ref={turnstileRef} /> : null}
 
           {errorMsg ? (
             <div role="alert" className="border border-[var(--verdict-skip)] bg-[var(--paper)] p-3 text-sm">

@@ -38,7 +38,7 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 - `src/lib/db/` — IndexedDB wrapper, migrations, repositories, undo, and sample seeder
 - `src/lib/search/` — in-browser filtering, sorting, and dish search index
 - `src/lib/answer/` — deterministic Answer Mode ranker and Pick for us
-- `src/lib/parser/` — Gemini structured output parser, Turnstile/Upstash guardrails, and 60-note eval set
+- `src/lib/parser/` — Gemini structured output parser, Upstash Redis guardrails, and 60-note eval set
 - `src/lib/media/` — canvas EXIF-stripping photo compression
 - `docs/PLAN.md` — master v1 project plan
 - `docs/FRONTEND-DESIGN-PLAN.md` — standalone UI/UX specification for frontend design work
@@ -51,5 +51,5 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 - **Branches & PRs:** Work locally on `main` (or local feature branches) and do not push to `origin` until the human confirms they are satisfied with the local outcome.
 - **No secrets or personal data:** Never commit `.env*`, API keys, or real personal data. Test data is synthetic.
 - **Anti-template rules:** No dark glass, gradient hero sections, star ratings, AI sparkle icons, or emoji/stock icons as illustrations.
-- **CSP:** Strict CSP via `next.config.ts`; Cloudflare Turnstile (`challenges.cloudflare.com`) is the only permitted external script in v1.
+- **CSP:** Strict CSP via `next.config.ts`; zero third-party scripts are permitted in v1.
 - **Decision notes:** Record major implementation choices in `docs/decisions/`.

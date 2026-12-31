@@ -163,7 +163,7 @@ All five share identical internal padding (`16px`–`20px`), title/area hierarch
 - **Save feedback:** Plays the stamp thud animation and transitions cleanly to the Item page or Home.
 
 ### 5.5 Messy Note Parser (`/parse`)
-- **Input view:** Large distraction-free ledger textarea (`"e.g. Zaika butter chicken great naan meh 600 for two, go with family"`), current default area/currency note, Cloudflare Turnstile widget (compact), **`Parse Note`** primary button, and subtle fallback link (`"Skip AI, fill manually"`).
+- **Input view:** Large distraction-free ledger textarea (`"e.g. Zaika butter chicken great naan meh 600 for two, go with family"`), current default area/currency note, **`Parse Note`** primary button, and subtle fallback link (`"Skip AI, fill manually"`).
 - **Review view (side-by-side on `768px+`, stacked/collapsible original note on mobile):**
   - Left/Top: Original note text (read-only reference).
   - Right/Bottom: Editable structured fields (collection, item name, duplicate-match prompt if matched, date, price & coverage, verdict suggestion + reason, dish pills, tags, leftover notes).
@@ -186,7 +186,7 @@ All five share identical internal padding (`16px`–`20px`), title/area hierarch
   - **Appearance:** `System` / `Light` / `Dark`
   - **Defaults:** Currency (`INR ₹` default) and Home Area (user-entered text)
   - **Data & Privacy:**
-    - Plain-English summary of storage: all entries & compressed photos stay in local IndexedDB on this device; only note text is sent to Google Gemini when using Parse Note; Cloudflare Turnstile protects the parser endpoint; no backup export in v1.
+    - Plain-English summary of storage: all entries & compressed photos stay in local IndexedDB on this device; only note text is sent to Google Gemini when using Parse Note; origin checks and Upstash Redis rate limiting protect the parser endpoint; no backup export in v1.
     - **`Clear Sample Data`** button (deletes only `isSample: true` records, with confirmation).
     - **`Erase All Data on This Device`** danger button (explicit confirmation step).
 
@@ -227,4 +227,4 @@ Before marking any UI screen complete, the implementing agent must verify all of
    - Every verdict communicates via word + SVG shape + color (never color alone).
    - Automated `axe` / Playwright checks pass with zero critical/serious contrast or ARIA violations.
 3. **Speed check:** Can a user log a new item with name + verdict + 1 dish in under 10 seconds on mobile?
-4. **CSP & privacy:** Zero third-party font/script calls other than Cloudflare Turnstile (`challenges.cloudflare.com`) on `/parse`.
+4. **CSP & privacy:** Zero third-party font/script calls anywhere in the app.

@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DEFAULT_GEMINI_MODEL, parseNoteWithGemini } from '@/lib/parser/geminiParser';
-import {
-  checkAndConsumeQuota,
-  validateParserOrigin,
-  verifyTurnstileToken,
-} from '@/lib/parser/rateLimit';
+import { checkAndConsumeQuota, validateParserOrigin } from '@/lib/parser/rateLimit';
 import { MAX_NOTE_LENGTH, parseNoteRequestSchema } from '@/lib/parser/schema';
 
 function getClientIp(req: NextRequest): string {
@@ -51,15 +47,6 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
-  const turnstileOk = await verifyTurnstileToken(
-    parsedInput.data.turnstileToken,
-    process.env.TURNSTILE_SECRET_KEY,
-    ip,
-  );
-  if (!turnstileOk) {
-    return NextResponse.json({ error: 'turnstile_failed' }, { status: 403 });
-  }
-
   const deviceToken = req.headers.get('x-device-token') ?? 'anon';
   const quota = await checkAndConsumeQuota(
     { ip, deviceToken },

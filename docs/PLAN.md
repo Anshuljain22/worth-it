@@ -156,7 +156,7 @@ Goal: turn a messy note into a structured entry the person confirms.
 The only server code is a small function that keeps the AI key secret and calls the model.
 
 - Endpoint: parse a note.
-- No login means abuse protection is required: validate input and size-limit it, rate limit per IP and per anonymous device token (treating the device token only as a collision/loop helper, since clients can clear it), restrict allowed origins, require **Cloudflare Turnstile** (`challenges.cloudflare.com`, the sole third-party script permitted in the CSP), keep a global daily and monthly request/estimated-token budget breaker that switches the feature off at the limit, and keep a kill switch.
+- No login means abuse protection is required: validate input and size-limit it, rate limit per IP and per anonymous device token (treating the device token only as a collision/loop helper, since clients can clear it), restrict allowed origins, keep a global daily and monthly request/estimated-token budget breaker that switches the feature off at the limit, and keep a kill switch.
 - Rate-limit store ($0 stack): pair **Upstash Redis (free tier)** for atomic counters (`INCR`/`EXPIRE`) backing both per-IP limits and the global budget breaker, since serverless functions share no memory and Workers KV's free tier caps writes at 1,000/day and 1 write/sec per key. Expose a lightweight status flag on a health endpoint (without personal data) so an uptime monitor can alert when the breaker trips.
 - Do not store note text. Log only counts and error codes.
 - Server-side AI key only: no bring-your-own-key option in Settings, since the app is exclusively for personal use.
@@ -166,8 +166,8 @@ The only server code is a small function that keeps the AI key secret and calls 
 
 - No accounts means no password storage and no access-control bugs. The notebook never leaves the device except the text of a note sent to the parser.
 - A person’s restaurants, perfumes, and drinks show their habits and places, so treat it as personal data. Say plainly what is stored where in a short privacy notice.
-- The main threat is cross-site scripting, because the data lives in the browser: a strict content-security policy allowing no third-party scripts other than Cloudflare Turnstile (`challenges.cloudflare.com`), escaped output everywhere, no raw HTML rendering, pinned dependencies, dependency audit and Dependabot.
-- Disclose Cloudflare Turnstile in the privacy notice (and note that Map tiles/geocoding are deferred to version 2).
+- The main threat is cross-site scripting, because the data lives in the browser: a strict content-security policy with zero third-party scripts, escaped output everywhere, no raw HTML rendering, pinned dependencies, dependency audit and Dependabot.
+- Note that Map tiles/geocoding are deferred to version 2.
 - Secrets only in the host’s environment settings. Secret scanning in CI. Two-factor authentication on the GitHub, hosting, and AI provider accounts.
 - The parser function: the abuse protections in section 10, no stored content, and logs without personal content.
 - Photos have location metadata removed.
@@ -184,7 +184,6 @@ The only server code is a small function that keeps the AI key secret and calls 
 
 - App and parser function: **Vercel Hobby** (free, personal/non-commercial use, no overage billing; runs Next.js App Router natively with generous CPU and function duration limits). *Commercial-friendly alternative if ever needed:* Cloudflare Workers Free + Workers Rate Limiting binding + Upstash Redis Free (keeping the parser endpoint ultra-lean to stay under Workers' 10 ms CPU cap).
 - Rate-limit and budget-breaker store: **Upstash Redis Free** (500,000 commands/month, no credit card required).
-- Bot protection: **Cloudflare Turnstile Free** (unlimited challenge volume).
 - No database, file storage, or scheduled jobs are needed for user notebooks, because data stays on the device.
 - AI: a free-tier model with the protections in section 10.
 - Monitoring: a free uptime check hitting the parser health/status endpoint and the host’s dashboard, with an alert when the AI budget breaker trips.
@@ -209,7 +208,7 @@ In-browser full-text search, filters, sorting, and dish search. Acceptance: inst
 
 ### Phase 4: the note parser
 
-The serverless function with abuse protection (Turnstile + Upstash Redis rate limiting + budget breaker), the schema, the review screen, the duplicate-matching proposal, the manual fallback, and the evaluation set. Acceptance: the evaluation reports per-field accuracy, injection tests with hostile note text pass, abuse tests (flooding, oversized input, wrong origin, missing/invalid Turnstile token) are rejected, the budget breaker switches it off at the limit, and a simulated rate-limit error falls back to the manual form.
+The serverless function with abuse protection (origin check + Upstash Redis rate limiting + budget breaker), the schema, the review screen, the duplicate-matching proposal, the manual fallback, and the evaluation set. Acceptance: the evaluation reports per-field accuracy, injection tests with hostile note text pass, abuse tests (flooding, oversized input, wrong origin) are rejected, the budget breaker switches it off at the limit, and a simulated rate-limit error falls back to the manual form.
 
 ### Phase 5: answer mode
 
@@ -234,7 +233,7 @@ The design must not block these.
 - Meets the task’s acceptance criteria and does not break existing features.
 - Types, lint, tests, and build pass.
 - Screenshots at phone, tablet, and desktop widths are saved to docs/design-log.
-- No new secrets, no real personal data, no new third-party script (only Cloudflare Turnstile is permitted in version 1).
+- No new secrets, no real personal data, no new third-party script.
 - The anti-template check and the quality floor check are done on every changed screen.
 - Decision note written for any significant choice.
 
@@ -242,8 +241,8 @@ The design must not block these.
 
 - Data loss, because everything lives on one device. Mitigation: persistent storage (`navigator.storage.persist()`) and a clear notice in Settings (backup export is deferred to v2 by human decision).
 - AI mistakes in the parser. Mitigation: nothing is invented, the review screen is mandatory, and the evaluation set.
-- AI endpoint abuse or quota exhaustion. Mitigation: the protections in section 10 (Turnstile, Upstash Redis rate limits, budget breaker), caching, and the manual fallback.
-- Cross-site scripting reading local data. Mitigation: strict content-security policy and no third-party scripts beyond Turnstile.
+- AI endpoint abuse or quota exhaustion. Mitigation: the protections in section 10 (origin checks, Upstash Redis rate limits, budget breaker), caching, and the manual fallback.
+- Cross-site scripting reading local data. Mitigation: strict content-security policy and zero third-party scripts.
 - Over-decoration of the labels hurting speed. Mitigation: the entry form comes first, the labels serve it.
 - Scope creep from the deferred list (including Map view). Mitigation: section 15 stays a list until the human reopens it.
 
@@ -251,9 +250,9 @@ The design must not block these.
 
 Resolved in this revision:
 - **Map view:** deferred to v2.
-- **Bot protection & CSP:** Cloudflare Turnstile (`challenges.cloudflare.com`) is allowed in the strict CSP.
+- **Bot protection & CSP:** Zero third-party scripts permitted in the strict CSP (Turnstile dropped by human decision).
 - **Visual identity & themes:** pocket ledger with verdict stamps confirmed; light and dark hex palettes defined in section 5.
-- **$0 hosting & rate-limit stack:** Vercel Hobby + Upstash Redis Free + Cloudflare Turnstile.
+- **$0 hosting & rate-limit stack:** Vercel Hobby + Upstash Redis Free + Google Gemini API free tier.
 - **Want to try list:** included in v1 (with `recommendedBy`, `recommendedNote`, and one-tap promotion to a tried entry).
 - **Backup export in v1:** deferred to v2 (not included in v1).
 - **Defaults:** INR (`₹`) currency by default; home city configured in Settings (not hardcoded).
@@ -263,4 +262,4 @@ Resolved in this revision:
 
 Still open (`ASK` before deploy / Phase 4):
 
-1. GitHub / Vercel / Upstash / Cloudflare account handles (to link the repo, preview deploys, and Phase 4 secrets).
+1. GitHub / Vercel / Upstash account handles (to link the repo, preview deploys, and Phase 4 secrets).

@@ -7,7 +7,7 @@ A local-first pocket ledger for things you try — restaurants and dishes, perfu
 - **App:** Next.js (App Router, TypeScript, Tailwind CSS) — static-first pages with one serverless parser route in Phase 4
 - **Storage:** Browser IndexedDB (no user accounts or server database in v1)
 - **Self-hosted fonts:** Courier Prime, Newsreader, IBM Plex Sans (`@fontsource`, `SIL OFL 1.1` — see `docs/licenses/`)
-- **Hosting & Phase 4 Free Stack:** Vercel Hobby + Upstash Redis Free + Cloudflare Turnstile Free + Google Gemini API free tier
+- **Hosting & Phase 4 Free Stack:** Vercel Hobby + Upstash Redis Free + Google Gemini API free tier
 
 ## Commands
 

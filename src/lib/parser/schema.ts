@@ -9,7 +9,6 @@ export const parseNoteRequestSchema = z.object({
   defaultArea: z.string().trim().max(120).default(''),
   defaultCurrency: z.string().trim().min(1).max(8).default('INR'),
   collectionNames: z.array(z.string().trim().min(1).max(80)).min(1).max(30),
-  turnstileToken: z.string().trim().max(2048).optional(),
 });
 export type ParseNoteRequest = z.infer<typeof parseNoteRequestSchema>;
 
@@ -48,7 +47,7 @@ export const parsedNoteResponseSchema = z.object({
 });
 export type ParsedNoteResponse = z.infer<typeof parsedNoteResponseSchema>;
 
-export function buildUntrustedNotePrompt(input: Omit<ParseNoteRequest, 'turnstileToken'>) {
+export function buildUntrustedNotePrompt(input: ParseNoteRequest) {
   const systemInstruction = [
     'You extract structured personal notebook entries from a short user note.',
     'Rules:',
