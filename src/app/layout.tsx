@@ -14,7 +14,11 @@ export const metadata: Metadata = {
     "A personal notebook for things you try, with dish-level verdicts and ten-second answers.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">{children}</body>
