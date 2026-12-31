@@ -22,6 +22,7 @@ npm run build      # Production Next.js build
 ## Documentation
 
 - Project plan: [docs/PLAN.md](docs/PLAN.md)
+- Frontend design plan: [docs/FRONTEND-DESIGN-PLAN.md](docs/FRONTEND-DESIGN-PLAN.md)
 - Decision notes: [docs/decisions/](docs/decisions/)
 - Design screenshots: [docs/design-log/](docs/design-log/)
 - Agent instructions: [AGENTS.md](AGENTS.md)

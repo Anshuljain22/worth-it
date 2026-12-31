@@ -33,6 +33,7 @@ Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
 - `src/app/` — Next.js App Router pages, layout, global styles, and (in Phase 4) `/api/parse-note`
 - `src/design/` — light/dark pocket-ledger tokens and unit tests
 - `docs/PLAN.md` — master v1 project plan
+- `docs/FRONTEND-DESIGN-PLAN.md` — standalone UI/UX specification for frontend design work
 - `docs/decisions/` — short ADR decision notes for major implementation choices
 - `docs/design-log/` — phone/tablet/desktop screenshots per UI change
 - `docs/licenses/` — open-source font licenses
