@@ -1,34 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Worth It (Verdict)
 
-## Getting Started
+A local-first pocket ledger for things you try — restaurants and dishes, perfumes, places, drinks, things you own, and custom collections — built for ten-second recommendations.
 
-First, run the development server:
+## Stack
+
+- **App:** Next.js (App Router, TypeScript, Tailwind CSS) — static-first pages with one serverless parser route in Phase 4
+- **Storage:** Browser IndexedDB (no user accounts or server database in v1)
+- **Self-hosted fonts:** Courier Prime, Newsreader, IBM Plex Sans (`@fontsource`, `SIL OFL 1.1` — see `docs/licenses/`)
+- **Hosting & Phase 4 Free Stack:** Vercel Hobby + Upstash Redis Free + Cloudflare Turnstile Free + Google Gemini API free tier
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev        # Start local dev server
+npm run lint       # Run ESLint
+npm run typecheck  # Run TypeScript check
+npm test           # Run unit tests (Vitest)
+npm run build      # Production Next.js build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Documentation
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Project plan: [docs/PLAN.md](docs/PLAN.md)
+- Decision notes: [docs/decisions/](docs/decisions/)
+- Design screenshots: [docs/design-log/](docs/design-log/)
+- Agent instructions: [AGENTS.md](AGENTS.md)

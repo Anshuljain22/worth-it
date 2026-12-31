@@ -15,3 +15,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Worth It (Verdict) Project Rules
+
+Read [docs/PLAN.md](docs/PLAN.md) before making architectural or UI changes.
+
+### Commands
+
+- `npm run dev` — start Next.js development server
+- `npm run lint` — run ESLint
+- `npm run typecheck` — run `tsc --noEmit`
+- `npm test` — run Vitest unit tests
+- `npm run build` — build production bundle
+
+### Folder Map
+
+- `src/app/` — Next.js App Router pages, layout, global styles, and (in Phase 4) `/api/parse-note`
+- `src/design/` — light/dark pocket-ledger tokens and unit tests
+- `docs/PLAN.md` — master v1 project plan
+- `docs/decisions/` — short ADR decision notes for major implementation choices
+- `docs/design-log/` — phone/tablet/desktop screenshots per UI change
+- `docs/licenses/` — open-source font licenses
+
+### Guardrails
+
+- **Branches & PRs:** Keep `main` deployable; work in small branches/PRs per task after Phase 0 setup.
+- **No secrets or personal data:** Never commit `.env*`, API keys, or real personal data. Test data is synthetic.
+- **Anti-template rules:** No dark glass, gradient hero sections, star ratings, AI sparkle icons, or emoji/stock icons as illustrations.
+- **CSP:** Strict CSP via `next.config.ts`; Cloudflare Turnstile (`challenges.cloudflare.com`) is the only permitted external script in v1.
+- **Decision notes:** Record major implementation choices in `docs/decisions/`.
