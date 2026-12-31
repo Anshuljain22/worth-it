@@ -1,6 +1,21 @@
 import type { NotebookStore } from './notebookDb';
 
+const inFlightSeeds = new Map<string, Promise<void>>();
+
 export async function seedSampleNotebook(store: NotebookStore): Promise<void> {
+  const existingPromise = inFlightSeeds.get(store.dbName);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const run = performSeed(store).finally(() => {
+    inFlightSeeds.delete(store.dbName);
+  });
+  inFlightSeeds.set(store.dbName, run);
+  return run;
+}
+
+async function performSeed(store: NotebookStore): Promise<void> {
   const collections = await store.ensureBuiltInCollections();
   const bySlug = new Map(collections.map((c) => [c.slug, c]));
 

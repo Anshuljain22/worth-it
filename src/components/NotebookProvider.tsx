@@ -43,6 +43,38 @@ const DEFAULT_SETTINGS: SettingsRecord = {
   updatedAt: '',
 };
 
+let pendingBootstrap: Promise<SettingsRecord> | null = null;
+
+async function bootstrapNotebook(store: NotebookStore): Promise<SettingsRecord> {
+  if (pendingBootstrap) return pendingBootstrap;
+
+  pendingBootstrap = (async () => {
+    await requestPersistentStorage();
+    const loadedSettings = await store.getSettings();
+    await store.ensureBuiltInCollections();
+    if (!loadedSettings.sampleDismissed) {
+      // Heal any prior StrictMode-duplicated sample items without touching real user entries
+      const existingItems = await store.listAllItems();
+      const sampleItems = existingItems.filter((i) => i.isSample);
+      const seenSampleKeys = new Set<string>();
+      for (const item of sampleItems) {
+        const key = `${item.collectionId}:${item.normalizedName}`;
+        if (seenSampleKeys.has(key)) {
+          await store.deleteItem(item.id);
+        } else {
+          seenSampleKeys.add(key);
+        }
+      }
+      await seedSampleNotebook(store);
+    }
+    return loadedSettings;
+  })().finally(() => {
+    pendingBootstrap = null;
+  });
+
+  return pendingBootstrap;
+}
+
 export function NotebookProvider({ children }: { children: ReactNode }) {
   const store = useMemo(() => createNotebookStore(), []);
   const [ready, setReady] = useState(false);
@@ -66,12 +98,7 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      await requestPersistentStorage();
-      const loadedSettings = await store.getSettings();
-      await store.ensureBuiltInCollections();
-      if (!loadedSettings.sampleDismissed) {
-        await seedSampleNotebook(store);
-      }
+      const loadedSettings = await bootstrapNotebook(store);
       if (!active) return;
       setSettings(loadedSettings);
       applyThemeAttribute(loadedSettings.theme);

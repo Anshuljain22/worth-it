@@ -261,6 +261,17 @@ describe('sample seeder and settings', () => {
     expect(remaining.map((i) => i.id)).toEqual([realItem.id]);
   });
 
+  it('does not create duplicate sample items when seedSampleNotebook runs concurrently', async () => {
+    const store = createIsolatedStore('worth-it-concurrent-seed');
+    await Promise.all([seedSampleNotebook(store), seedSampleNotebook(store)]);
+
+    const collections = await store.listCollections();
+    const restaurants = collections.find((c) => c.slug === 'restaurants')!;
+    const restaurantItems = await store.listItemsByCollection(restaurants.id);
+
+    expect(restaurantItems).toHaveLength(2); // 1 tried (Zaika Kitchen) + 1 want_to_try (Sagar Dosa Corner)
+  });
+
   it('stores settings with INR default and erases all data cleanly', async () => {
     const store = createIsolatedStore();
     const defaults = await store.getSettings();

@@ -218,6 +218,8 @@ function deriveItemVerdictFromEntries(
 }
 
 export function createNotebookStore(options: NotebookDbOptions = {}) {
+  const dbName = options.dbName ?? DEFAULT_DB_NAME;
+
   async function withDb<T>(
     storeNames: string[],
     mode: IDBTransactionMode,
@@ -988,6 +990,7 @@ export function createNotebookStore(options: NotebookDbOptions = {}) {
   }
 
   return {
+    dbName,
     ensureBuiltInCollections,
     listCollections,
     getCollection,

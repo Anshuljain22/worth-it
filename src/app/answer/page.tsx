@@ -122,11 +122,13 @@ export default function AnswerModePage() {
             aria-label="Recommendation filters"
             className="grid gap-3 border border-[var(--hairline)] bg-[var(--card)] p-4 sm:grid-cols-2 lg:grid-cols-5"
           >
-            <label className="block space-y-1">
+            <label htmlFor="answer-collection" className="block space-y-1">
               <span className="font-label text-xs uppercase text-[var(--muted-ink)]">
                 Collection
               </span>
               <select
+                id="answer-collection"
+                name="collection"
                 value={collectionId}
                 onChange={(e) => {
                   setCollectionId(e.target.value);
@@ -143,11 +145,13 @@ export default function AnswerModePage() {
               </select>
             </label>
 
-            <label className="block space-y-1">
+            <label htmlFor="answer-tags" className="block space-y-1">
               <span className="font-label text-xs uppercase text-[var(--muted-ink)]">
                 Occasion / Tags
               </span>
               <input
+                id="answer-tags"
+                name="tags"
                 type="text"
                 value={tagsInput}
                 onChange={(e) => {
@@ -159,11 +163,13 @@ export default function AnswerModePage() {
               />
             </label>
 
-            <label className="block space-y-1">
+            <label htmlFor="answer-budget" className="block space-y-1">
               <span className="font-label text-xs uppercase text-[var(--muted-ink)]">
                 Max Budget (₹)
               </span>
               <input
+                id="answer-budget"
+                name="maxBudget"
                 type="number"
                 min="0"
                 value={maxBudget}
@@ -176,9 +182,11 @@ export default function AnswerModePage() {
               />
             </label>
 
-            <label className="block space-y-1">
+            <label htmlFor="answer-area" className="block space-y-1">
               <span className="font-label text-xs uppercase text-[var(--muted-ink)]">Area</span>
               <input
+                id="answer-area"
+                name="area"
                 type="text"
                 value={area}
                 onChange={(e) => {
@@ -190,9 +198,11 @@ export default function AnswerModePage() {
               />
             </label>
 
-            <label className="block space-y-1">
+            <label htmlFor="answer-vibe" className="block space-y-1">
               <span className="font-label text-xs uppercase text-[var(--muted-ink)]">Vibe</span>
               <input
+                id="answer-vibe"
+                name="vibe"
                 type="text"
                 value={vibe}
                 onChange={(e) => {
@@ -285,11 +295,13 @@ export default function AnswerModePage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <label className="block space-y-1.5 border border-[var(--hairline)] bg-[var(--card)] p-4">
+          <label htmlFor="answer-dish-search" className="block space-y-1.5 border border-[var(--hairline)] bg-[var(--card)] p-4">
             <span className="font-label text-xs uppercase tracking-wider text-[var(--muted-ink)]">
               Search Dishes Marked Order Again
             </span>
             <input
+              id="answer-dish-search"
+              name="dishQuery"
               type="search"
               value={dishQuery}
               onChange={(e) => setDishQuery(e.target.value)}
